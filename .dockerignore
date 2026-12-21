@@ -1,0 +1,12 @@
+.git
+infra
+.gitops
+.gitignore
+.github
+scripts
+!tests
+**/*.tfstate*
+**/*.pem
+**/*.key
+
+gha-creds-*.json

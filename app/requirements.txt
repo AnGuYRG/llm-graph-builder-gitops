@@ -1,0 +1,7 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+neo4j==6.4.1
+google-genai==1.55.0
+PyPDF2==3.0.1
+python-multipart==0.0.36
+PyJWT[crypto]==2.10.1

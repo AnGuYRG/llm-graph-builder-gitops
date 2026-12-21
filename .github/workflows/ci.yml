@@ -1,0 +1,29 @@
+name: Graph Builder CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['app/**', 'tests/**', 'Dockerfile', 'site/**', 'infra/**', 'gitops/base/**', 'scripts/**', '.github/workflows/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - name: Install kind if missing
+        run: |
+          if ! command -v kind >/dev/null; then
+            curl -fsSLo /tmp/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+            sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+          fi
+      - name: Run complete Kubernetes GitOps QA (no GCP credentials)
+        run: ./one-click.sh local
+      - name: Remove test cluster
+        if: always()
+        run: ./one-click.sh cleanup-local

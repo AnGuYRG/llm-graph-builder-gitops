@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: graph-builder-stage
+resources: [../base, secret-provider.yaml]
+patches:
+  - path: patch.yaml
+images:
+  - name: graph-builder-gitops
+    newName: europe-west1-docker.pkg.dev/project-d815a13d-b20d-454e-81d/graph-builder/app
+    newTag: not-published
+replicas:
+  - name: graph-builder
+    count: 0

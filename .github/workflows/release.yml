@@ -1,0 +1,40 @@
+name: Release private GKE staging
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: graph-builder-stage-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_GKE_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    environment: gke-staging
+    env:
+      REGISTRY: europe-west1-docker.pkg.dev
+      IMAGE: europe-west1-docker.pkg.dev/project-d815a13d-b20d-454e-81d/graph-builder/app
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/ci.sh "${IMAGE}:${GITHUB_SHA}"
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: '${{ vars.GCP_WIF_PROVIDER }}'
+          service_account: '${{ vars.GCP_CI_SERVICE_ACCOUNT }}'
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Publish tested image by immutable digest
+        run: |
+          gcloud auth configure-docker "$REGISTRY" --quiet
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${GITHUB_SHA}" | cut -d@ -f2)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          python3 scripts/promote.py "$digest"
+          kubectl kustomize gitops/cloud >/dev/null
+          git config user.name 'graph-builder-ci'
+          git config user.email 'graph-builder-ci@users.noreply.github.com'
+          git add gitops/cloud/kustomization.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "Deploy verified staging digest $digest"
+            git push origin HEAD:main
+          fi

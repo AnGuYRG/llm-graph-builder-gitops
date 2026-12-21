@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graph-builder
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          volumeMounts:
+            - {name: aura, mountPath: /run/aura, readOnly: true}
+      volumes:
+        - name: aura
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes: {secretProviderClass: graph-builder-aura}
